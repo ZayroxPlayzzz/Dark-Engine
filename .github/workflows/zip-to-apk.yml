@@ -13,19 +13,31 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Unzip and commit source into this repo
+      - name: Unzip (if needed) and commit source into this repo
         run: |
-          test -f LocalCarromApp.zip || { echo "LocalCarromApp.zip not found in repo root"; exit 1; }
-          mkdir /tmp/_src
-          unzip -q LocalCarromApp.zip -d /tmp/_src
-          test -d /tmp/_src/LocalCarromApp || { echo "zip must contain a LocalCarromApp/ folder"; exit 1; }
-          rsync -a /tmp/_src/LocalCarromApp/ ./LocalCarromApp/
-          rm -f LocalCarromApp.zip
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git commit -m "Extract LocalCarromApp from zip" || echo "nothing to commit"
-          git push
+          echo "Files in repo root:"; ls -la
+          ZIP=""
+          if [ -f LocalCarromApp.zip ]; then ZIP=LocalCarromApp.zip
+          else ZIP=$(ls *.zip 2>/dev/null | head -n1 || true); fi
+          if [ -n "$ZIP" ]; then
+            echo "Using $ZIP"
+            mkdir /tmp/_src && unzip -q "$ZIP" -d /tmp/_src
+            SRC=$(dirname "$(find /tmp/_src -name settings.gradle.kts | head -n1)")
+            test -n "$SRC" && [ -d "$SRC" ] || { echo "No Gradle project (settings.gradle.kts) inside the zip"; exit 1; }
+            rm -rf LocalCarromApp && mkdir LocalCarromApp && rsync -a "$SRC"/ ./LocalCarromApp/
+            git rm -q --cached "$ZIP" 2>/dev/null || true
+            rm -f "$ZIP"
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add -A
+            git commit -m "Extract LocalCarromApp from zip" || echo "nothing to commit"
+            git push
+          elif [ -f LocalCarromApp/settings.gradle.kts ]; then
+            echo "No zip, but LocalCarromApp/ already extracted: building it."
+          else
+            echo "ERROR: no .zip and no LocalCarromApp/ folder in repo root. Upload LocalCarromApp.zip to the root of the repo (not inside a folder)."
+            exit 1
+          fi
 
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
