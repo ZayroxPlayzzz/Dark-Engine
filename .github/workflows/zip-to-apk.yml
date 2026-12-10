@@ -1,7 +1,7 @@
-name: Controller zip to APK
+name: Local Carrom zip to APK
 on:
   push:
-    paths: ["ControllerApp.zip"]
+    paths: ["LocalCarromApp.zip"]
   workflow_dispatch:
 
 permissions:
@@ -15,16 +15,16 @@ jobs:
 
       - name: Unzip and commit source into this repo
         run: |
-          test -f ControllerApp.zip || { echo "ControllerApp.zip not found in repo root"; exit 1; }
+          test -f LocalCarromApp.zip || { echo "LocalCarromApp.zip not found in repo root"; exit 1; }
           mkdir /tmp/_src
-          unzip -q ControllerApp.zip -d /tmp/_src
-          test -d /tmp/_src/ControllerApp || { echo "zip must contain a ControllerApp/ folder"; exit 1; }
-          rsync -a /tmp/_src/ControllerApp/ ./ControllerApp/
-          rm -f ControllerApp.zip
+          unzip -q LocalCarromApp.zip -d /tmp/_src
+          test -d /tmp/_src/LocalCarromApp || { echo "zip must contain a LocalCarromApp/ folder"; exit 1; }
+          rsync -a /tmp/_src/LocalCarromApp/ ./LocalCarromApp/
+          rm -f LocalCarromApp.zip
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -m "Extract ControllerApp from zip" || echo "nothing to commit"
+          git commit -m "Extract LocalCarromApp from zip" || echo "nothing to commit"
           git push
 
       - uses: actions/setup-java@v4
@@ -34,20 +34,20 @@ jobs:
         with: { gradle-version: "8.9" }
 
       - name: Build debug APK
-        run: gradle -p ControllerApp assembleDebug --no-daemon
+        run: gradle -p LocalCarromApp assembleDebug --no-daemon
 
       - name: Copy APK
-        run: cp ControllerApp/app/build/outputs/apk/debug/*.apk RemoteCarrom-Controller.apk
+        run: cp LocalCarromApp/app/build/outputs/apk/debug/*.apk CarromLocal.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: RemoteCarrom-Controller-apk
-          path: RemoteCarrom-Controller.apk
+          name: CarromLocal-apk
+          path: CarromLocal.apk
 
       - name: Publish Release (download directly on phone)
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: controller-${{ github.run_number }}
-          name: Controller APK #${{ github.run_number }}
-          files: RemoteCarrom-Controller.apk
+          tag_name: local-${{ github.run_number }}
+          name: Local APK #${{ github.run_number }}
+          files: CarromLocal.apk
           
